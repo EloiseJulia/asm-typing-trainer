@@ -1,17 +1,17 @@
-# 汇编代码跟打练习工具
+# Assembly Typing Trainer
 
-一个本地运行的 React + Vite + TypeScript 前端项目，用于汇编代码跟打、纠错和实时高亮练习。
+A local React + Vite + TypeScript web app for practicing assembly code typing, correction, and real-time visual feedback.
 
-## 功能
+## Features
 
-- 上传 `.asm` / `.txt` 文件，或直接粘贴目标汇编代码
-- 左侧保留显示完整原始代码，包括缩进、空行和注释
-- 右侧实时输入并按字符高亮：正确为绿色，错误为红色
-- 比对时忽略大小写、空格、缩进、空行，以及每行 `;` 后的注释
-- 显示连续匹配进度、有效输入字符数、正确字符数和完成状态
-- 内置示例代码、重置输入、复制目标代码
+- Upload `.asm` / `.txt` files or paste target assembly code directly
+- Display the full original source code on the left, preserving indentation, blank lines, and comments
+- Type on the right with real-time character highlighting: green for correct characters and red for incorrect ones
+- Compare code while ignoring case, spaces, indentation, blank lines, and comments after `;` on each line
+- Show continuous match progress, effective input length, correct character count, and completion status
+- Includes sample code loading, input reset, and source code copy actions
 
-## 目录结构
+## Project Structure
 
 ```text
 asm-typing-trainer/
@@ -33,16 +33,16 @@ asm-typing-trainer/
   README.md
 ```
 
-## 启动
+## Getting Started
 
 ```bash
 npm install
 npm run dev
 ```
 
-启动后在浏览器打开终端里显示的 localhost 地址即可使用，通常是 `http://localhost:5173/`。
+After the dev server starts, open the localhost URL shown in the terminal. It is usually `http://localhost:5173/`.
 
-## 构建检查
+## Build Check
 
 ```bash
 npm run build
