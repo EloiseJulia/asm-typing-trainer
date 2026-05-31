@@ -13,9 +13,7 @@
   padding: 20px 22px;
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 8px;
-  background:
-    linear-gradient(110deg, var(--header-wash-pink), var(--header-wash-blue)),
-    var(--surface-strong);
+  background: var(--header-bg);
   box-shadow: var(--shadow-soft);
 }
 
@@ -120,7 +118,7 @@
   border: 1px solid var(--border-strong);
   border-radius: 7px;
   padding: 0 12px;
-  background: linear-gradient(180deg, var(--surface-strong), var(--accent-soft));
+  background: var(--button-bg);
   color: var(--text-strong);
   font: inherit;
   font-size: 14px;
@@ -159,14 +157,14 @@
 
 .button.primary {
   border-color: var(--accent);
-  background: linear-gradient(135deg, var(--pink), var(--accent));
+  background: var(--accent);
   color: #ffffff;
   box-shadow: 0 10px 22px rgba(59, 130, 246, 0.2);
 }
 
 .button.primary:hover {
   border-color: var(--pink);
-  background: linear-gradient(135deg, #db2777, var(--accent-hover));
+  background: var(--pink);
   color: #ffffff;
 }
 
@@ -259,7 +257,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
-  background: linear-gradient(180deg, var(--surface-strong), var(--subtle));
+  background: var(--subtle);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.54);
 }
 
@@ -282,7 +280,7 @@
   height: 9px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e8efff;
+  background: var(--progress-bg);
   margin-bottom: 12px;
   box-shadow: inset 0 1px 3px rgba(66, 97, 143, 0.16);
 }
@@ -290,7 +288,7 @@
 .progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--pink), var(--accent), var(--success));
+  background: var(--progress-fill);
   transition: width 120ms ease-out;
 }
 

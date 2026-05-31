@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { RotateCcw, TerminalSquare } from 'lucide-react'
-import type { UIEvent } from 'react'
+import type { KeyboardEvent, UIEvent } from 'react'
 import type { ComparisonResult } from '../utils/compare'
 
 type TypingPanelProps = {
@@ -12,6 +12,7 @@ type TypingPanelProps = {
 }
 
 const visibleSpace = '\u00a0'
+const tabIndent = '\t'
 
 export function TypingPanel({
   value,
@@ -21,6 +22,7 @@ export function TypingPanel({
   hasSource,
 }: TypingPanelProps) {
   const highlightRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const syncScroll = (event: UIEvent<HTMLTextAreaElement>) => {
     if (!highlightRef.current) {
@@ -29,6 +31,27 @@ export function TypingPanel({
 
     highlightRef.current.scrollTop = event.currentTarget.scrollTop
     highlightRef.current.scrollLeft = event.currentTarget.scrollLeft
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== 'Tab') {
+      return
+    }
+
+    event.preventDefault()
+
+    const textarea = event.currentTarget
+    const { selectionStart, selectionEnd } = textarea
+    const nextValue =
+      value.slice(0, selectionStart) + tabIndent + value.slice(selectionEnd)
+
+    onChange(nextValue)
+
+    requestAnimationFrame(() => {
+      const nextCursorPosition = selectionStart + tabIndent.length
+      textarea.selectionStart = nextCursorPosition
+      textarea.selectionEnd = nextCursorPosition
+    })
   }
 
   return (
@@ -85,9 +108,11 @@ export function TypingPanel({
           )}
         </div>
         <textarea
+          ref={textareaRef}
           className="typing-textarea"
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onKeyDown={handleKeyDown}
           onScroll={syncScroll}
           disabled={!hasSource}
           spellCheck={false}
