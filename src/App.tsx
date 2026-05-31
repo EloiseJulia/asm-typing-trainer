@@ -80,6 +80,7 @@ function App() {
           value={userInput}
           onChange={setUserInput}
           onReset={() => setUserInput('')}
+          sourceCode={sourceCode}
           comparison={comparison}
           hasSource={sourceCode.trim().length > 0}
         />

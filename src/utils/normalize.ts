@@ -55,6 +55,13 @@ export function normalizeAssemblyCode(code: string): string {
   return normalizeAssemblyCodeWithMap(code).normalizedText
 }
 
+export function getCompletableAssemblyLines(code: string): string[] {
+  return code
+    .split(/\r?\n/u)
+    .map((line) => line.split(';')[0].trimEnd())
+    .filter((line) => normalizeAssemblyCode(line).length > 0)
+}
+
 export function getIgnoredRawIndexes(code: string): Set<number> {
   const effectiveIndexes = new Set(
     normalizeAssemblyCodeWithMap(code).characters.map((character) => character.rawIndex),

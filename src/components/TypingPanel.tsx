@@ -1,28 +1,47 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { RotateCcw, TerminalSquare } from 'lucide-react'
-import type { KeyboardEvent, UIEvent } from 'react'
+import type { ChangeEvent, KeyboardEvent, UIEvent } from 'react'
 import type { ComparisonResult } from '../utils/compare'
+import {
+  getCompletableAssemblyLines,
+  normalizeAssemblyCode,
+} from '../utils/normalize'
 
 type TypingPanelProps = {
   value: string
   onChange: (value: string) => void
   onReset: () => void
+  sourceCode: string
   comparison: ComparisonResult
   hasSource: boolean
 }
 
 const visibleSpace = '\u00a0'
 const tabIndent = '\t'
+const lineCompletionShortcut = '...'
+
+const getCurrentLineRange = (text: string, cursorPosition: number) => {
+  const lineStart = text.lastIndexOf('\n', cursorPosition - 1) + 1
+  const nextLineBreak = text.indexOf('\n', cursorPosition)
+  const lineEnd = nextLineBreak === -1 ? text.length : nextLineBreak
+
+  return { lineStart, lineEnd }
+}
 
 export function TypingPanel({
   value,
   onChange,
   onReset,
+  sourceCode,
   comparison,
   hasSource,
 }: TypingPanelProps) {
   const highlightRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const completableLines = useMemo(
+    () => getCompletableAssemblyLines(sourceCode),
+    [sourceCode],
+  )
 
   const syncScroll = (event: UIEvent<HTMLTextAreaElement>) => {
     if (!highlightRef.current) {
@@ -34,23 +53,131 @@ export function TypingPanel({
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== 'Tab') {
+    if (event.key === 'Tab') {
+      event.preventDefault()
+
+      const textarea = event.currentTarget
+      const { selectionStart, selectionEnd } = textarea
+      const nextValue =
+        value.slice(0, selectionStart) + tabIndent + value.slice(selectionEnd)
+
+      onChange(nextValue)
+
+      requestAnimationFrame(() => {
+        const nextCursorPosition = selectionStart + tabIndent.length
+        textarea.selectionStart = nextCursorPosition
+        textarea.selectionEnd = nextCursorPosition
+      })
+
       return
     }
 
-    event.preventDefault()
+    if (event.key === 'Enter') {
+      event.preventDefault()
 
-    const textarea = event.currentTarget
-    const { selectionStart, selectionEnd } = textarea
-    const nextValue =
-      value.slice(0, selectionStart) + tabIndent + value.slice(selectionEnd)
+      const textarea = event.currentTarget
+      const { selectionStart, selectionEnd } = textarea
+      const { lineStart } = getCurrentLineRange(value, selectionStart)
+      const currentLinePrefix = value.slice(lineStart, selectionStart)
+      const currentIndent = currentLinePrefix.match(/^[\t ]*/u)?.[0] ?? ''
+      const insertedText = `\n${currentIndent}`
+      const nextValue =
+        value.slice(0, selectionStart) + insertedText + value.slice(selectionEnd)
 
-    onChange(nextValue)
+      onChange(nextValue)
+
+      requestAnimationFrame(() => {
+        const nextCursorPosition = selectionStart + insertedText.length
+        textarea.selectionStart = nextCursorPosition
+        textarea.selectionEnd = nextCursorPosition
+      })
+
+      return
+    }
+
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      const textarea = event.currentTarget
+      const { selectionStart, selectionEnd } = textarea
+
+      if (selectionStart !== selectionEnd) {
+        return
+      }
+
+      const { lineStart, lineEnd } = getCurrentLineRange(value, selectionStart)
+      const currentLine = value.slice(lineStart, lineEnd)
+      const indentLength = currentLine.match(/^[\t ]*/u)?.[0].length ?? 0
+      const firstContentIndex = lineStart + indentLength
+      const isInsideIndent =
+        indentLength > 0 &&
+        selectionStart >= lineStart &&
+        selectionStart <= firstContentIndex
+
+      if (!isInsideIndent) {
+        return
+      }
+
+      event.preventDefault()
+
+      const nextValue = value.slice(0, lineStart) + value.slice(firstContentIndex)
+      onChange(nextValue)
+
+      requestAnimationFrame(() => {
+        textarea.selectionStart = lineStart
+        textarea.selectionEnd = lineStart
+      })
+    }
+  }
+
+  const completeLineShortcut = (nextValue: string, cursorPosition: number) => {
+    const { lineStart, lineEnd } = getCurrentLineRange(nextValue, cursorPosition)
+    const currentLine = nextValue.slice(lineStart, lineEnd)
+
+    if (!currentLine.includes(lineCompletionShortcut)) {
+      return null
+    }
+
+    const previousLines = nextValue.slice(0, lineStart).split(/\r?\n/u)
+    const targetLineIndex = previousLines.filter(
+      (line) => normalizeAssemblyCode(line).length > 0,
+    ).length
+    const targetLine = completableLines[targetLineIndex]
+
+    if (!targetLine) {
+      return null
+    }
+
+    const completedValue =
+      nextValue.slice(0, lineStart) + targetLine + nextValue.slice(lineEnd)
+
+    return {
+      value: completedValue,
+      cursorPosition: lineStart + targetLine.length,
+    }
+  }
+
+  const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    const nextValue = event.target.value
+    const completedLine = completeLineShortcut(
+      nextValue,
+      event.target.selectionStart,
+    )
+
+    if (!completedLine) {
+      onChange(nextValue)
+      return
+    }
+
+    onChange(completedLine.value)
 
     requestAnimationFrame(() => {
-      const nextCursorPosition = selectionStart + tabIndent.length
-      textarea.selectionStart = nextCursorPosition
-      textarea.selectionEnd = nextCursorPosition
+      const textarea = textareaRef.current
+
+      if (!textarea) {
+        return
+      }
+
+      textarea.selectionStart = completedLine.cursorPosition
+      textarea.selectionEnd = completedLine.cursorPosition
     })
   }
 
@@ -111,7 +238,7 @@ export function TypingPanel({
           ref={textareaRef}
           className="typing-textarea"
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={handleChange}
           onKeyDown={handleKeyDown}
           onScroll={syncScroll}
           disabled={!hasSource}
