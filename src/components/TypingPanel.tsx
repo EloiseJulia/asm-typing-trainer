@@ -18,7 +18,7 @@ type TypingPanelProps = {
 
 const visibleSpace = '\u00a0'
 const tabIndent = '\t'
-const lineCompletionShortcut = '...'
+const lineCompletionShortcuts = ['..', '。。']
 
 const getCurrentLineRange = (text: string, cursorPosition: number) => {
   const lineStart = text.lastIndexOf('\n', cursorPosition - 1) + 1
@@ -26,6 +26,34 @@ const getCurrentLineRange = (text: string, cursorPosition: number) => {
   const lineEnd = nextLineBreak === -1 ? text.length : nextLineBreak
 
   return { lineStart, lineEnd }
+}
+
+const ensureCaretVisible = (
+  textarea: HTMLTextAreaElement,
+  highlight: HTMLDivElement | null,
+) => {
+  const styles = window.getComputedStyle(textarea)
+  const lineHeight = parseFloat(styles.lineHeight) || 20
+  const paddingTop = parseFloat(styles.paddingTop) || 0
+  const paddingBottom = parseFloat(styles.paddingBottom) || 0
+  const linesBeforeCaret =
+    textarea.value.slice(0, textarea.selectionStart).split('\n').length - 1
+  const caretTop = paddingTop + linesBeforeCaret * lineHeight
+  const caretBottom = caretTop + lineHeight
+  const viewportTop = textarea.scrollTop
+  const viewportBottom = viewportTop + textarea.clientHeight
+
+  if (caretBottom + paddingBottom > viewportBottom) {
+    textarea.scrollTop =
+      caretBottom + paddingBottom - textarea.clientHeight + lineHeight
+  } else if (caretTop < viewportTop) {
+    textarea.scrollTop = Math.max(caretTop - lineHeight, 0)
+  }
+
+  if (highlight) {
+    highlight.scrollTop = textarea.scrollTop
+    highlight.scrollLeft = textarea.scrollLeft
+  }
 }
 
 export function TypingPanel({
@@ -67,6 +95,7 @@ export function TypingPanel({
         const nextCursorPosition = selectionStart + tabIndent.length
         textarea.selectionStart = nextCursorPosition
         textarea.selectionEnd = nextCursorPosition
+        ensureCaretVisible(textarea, highlightRef.current)
       })
 
       return
@@ -90,6 +119,7 @@ export function TypingPanel({
         const nextCursorPosition = selectionStart + insertedText.length
         textarea.selectionStart = nextCursorPosition
         textarea.selectionEnd = nextCursorPosition
+        ensureCaretVisible(textarea, highlightRef.current)
       })
 
       return
@@ -124,6 +154,7 @@ export function TypingPanel({
       requestAnimationFrame(() => {
         textarea.selectionStart = lineStart
         textarea.selectionEnd = lineStart
+        ensureCaretVisible(textarea, highlightRef.current)
       })
     }
   }
@@ -132,7 +163,7 @@ export function TypingPanel({
     const { lineStart, lineEnd } = getCurrentLineRange(nextValue, cursorPosition)
     const currentLine = nextValue.slice(lineStart, lineEnd)
 
-    if (!currentLine.includes(lineCompletionShortcut)) {
+    if (!lineCompletionShortcuts.some((s) => currentLine.includes(s))) {
       return null
     }
 
@@ -164,6 +195,12 @@ export function TypingPanel({
 
     if (!completedLine) {
       onChange(nextValue)
+      requestAnimationFrame(() => {
+        const textarea = textareaRef.current
+        if (textarea) {
+          ensureCaretVisible(textarea, highlightRef.current)
+        }
+      })
       return
     }
 
@@ -178,6 +215,7 @@ export function TypingPanel({
 
       textarea.selectionStart = completedLine.cursorPosition
       textarea.selectionEnd = completedLine.cursorPosition
+      ensureCaretVisible(textarea, highlightRef.current)
     })
   }
 
